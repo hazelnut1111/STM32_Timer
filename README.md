@@ -89,6 +89,12 @@ The red LED toggles every 500 ms using the TIM2 interrupt.
 
 Demo video:
 
+
+
+https://github.com/user-attachments/assets/f3d5e99b-cee6-44a7-aeae-57c57b7bdb08
+
+
+
 ### 1.7 Troubleshooting
 
 #### External LED Not Blinking
