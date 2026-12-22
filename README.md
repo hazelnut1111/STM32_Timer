@@ -369,6 +369,12 @@ by changing CCR during runtime.
 
 #### Demo Video
 
+
+
+https://github.com/user-attachments/assets/ddd56bd3-0836-45ea-9d50-39c3d23caf0e
+
+
+
 ## 4. Conclusion
 
 Through this project, I learned how to use GPIO, FSM,
