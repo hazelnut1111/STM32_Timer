@@ -27,13 +27,25 @@
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
 
+// Traffic light states
+typedef enum
+{
+  RED,
+  GREEN,
+  YELLOW
+} TrafficLightState;
+
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
-/* USER CODE END PD */
+// Duration in timer ticks (500 ms per tick)
+#define RED_DURATION     10
+#define GREEN_DURATION   10
+#define YELLOW_DURATION   4
 
+/* USER CODE END PD */
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
 
@@ -43,6 +55,12 @@
 TIM_HandleTypeDef htim2;
 
 /* USER CODE BEGIN PV */
+
+// Current traffic light state
+static TrafficLightState currentState = RED;
+
+// Count timer interrupts
+static uint8_t tickCount = 0;
 
 /* USER CODE END PV */
 
@@ -90,6 +108,9 @@ int main(void)
   MX_GPIO_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
+
+  // Set the initial state to red
+  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_SET);
 
   // Start TIM2 with interrupt enabled (500 ms interval)
   HAL_TIM_Base_Start_IT(&htim2);
@@ -204,10 +225,10 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOA_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0|GPIO_PIN_1|GPIO_PIN_2, GPIO_PIN_RESET);
 
-  /*Configure GPIO pin : PA0 */
-  GPIO_InitStruct.Pin = GPIO_PIN_0;
+  /*Configure GPIO pins : PA0 PA1 PA2 */
+  GPIO_InitStruct.Pin = GPIO_PIN_0|GPIO_PIN_1|GPIO_PIN_2;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -220,15 +241,50 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 
-// Toggle the LED every 500 ms using TIM2 interrupt
+// Traffic light state machine
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
   if (htim->Instance == TIM2)
   {
-    HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_0);
+    tickCount++;
+
+    switch (currentState)
+    {
+      case RED:
+        if (tickCount >= RED_DURATION)
+        {
+          HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_RESET);
+          HAL_GPIO_WritePin(GPIOA, GPIO_PIN_2, GPIO_PIN_SET);
+
+          currentState = GREEN;
+          tickCount = 0;
+        }
+        break;
+
+      case GREEN:
+        if (tickCount >= GREEN_DURATION)
+        {
+          HAL_GPIO_WritePin(GPIOA, GPIO_PIN_2, GPIO_PIN_RESET);
+          HAL_GPIO_WritePin(GPIOA, GPIO_PIN_1, GPIO_PIN_SET);
+
+          currentState = YELLOW;
+          tickCount = 0;
+        }
+        break;
+
+      case YELLOW:
+        if (tickCount >= YELLOW_DURATION)
+        {
+          HAL_GPIO_WritePin(GPIOA, GPIO_PIN_1, GPIO_PIN_RESET);
+          HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_SET);
+
+          currentState = RED;
+          tickCount = 0;
+        }
+        break;
+    }
   }
 }
-
 /* USER CODE END 4 */
 
 /**

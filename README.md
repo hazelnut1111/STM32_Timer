@@ -109,3 +109,128 @@ The red LED did not light up even after successful flashing.
 - Restored the timer interrupt code and flashed it again.
 
 The LED then blinked normally every 500 ms.
+
+
+## 2. Timer Interrupt – Traffic Light FSM
+
+### 2.1 Overview
+
+This part extends the timer interrupt project to control
+a traffic light using a finite state machine (FSM).
+
+The red, green, and yellow LEDs switch automatically
+without using HAL_Delay().
+
+### 2.2 Hardware and Wiring
+
+The same hardware from Part 1 is used,
+with two additional resistors and jumper wires.
+
+| STM32 | Traffic Light Module |
+|---|---|
+| PA0 | R (Red) |
+| PA1 | Y (Yellow) |
+| PA2 | G (Green) |
+| GND | GND |
+
+Each LED is connected through a separate resistor.
+
+<img src="docs/images/traffic_setup.png" width="500">
+
+*Figure 3. Traffic light hardware setup*
+
+### 2.3 GPIO Configuration
+
+PA0, PA1, and PA2 are configured as GPIO outputs.
+
+| Parameter | Setting |
+|---|---|
+| Output Level | Low |
+| GPIO Mode | Output Push Pull |
+| Pull-up/Pull-down | No Pull |
+| Maximum Output Speed | Low |
+
+<img src="docs/images/pin_setup.png" width="500">
+
+*Figure 4. GPIO configuration*
+
+### 2.4 FSM Design
+
+The traffic light has three states: RED, GREEN, and YELLOW.
+
+TIM2 generates an interrupt every 500 ms.
+A tick counter is used to control the duration of each state.
+
+| State | Duration | Timer Ticks | Next State |
+|---|---|---|---|
+| RED | 5 seconds | 10 | GREEN |
+| GREEN | 5 seconds | 10 | YELLOW |
+| YELLOW | 2 seconds | 4 | RED |
+
+State transition:
+
+RED → GREEN → YELLOW → RED
+
+### 2.5 Implementation
+
+An enum is used to define the three traffic light states.
+
+```c
+typedef enum
+{
+    RED,
+    GREEN,
+    YELLOW
+} TrafficLightState;
+```
+
+TIM2 is started in interrupt mode.
+
+```c
+HAL_TIM_Base_Start_IT(&htim2);
+```
+
+The timer callback increments the tick counter every 500 ms.
+
+A switch-case statement checks the current state and
+changes the LED when the required duration is reached.
+
+Example: RED to GREEN
+
+```c
+case RED:
+    if (tickCount >= RED_DURATION)
+    {
+        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_2, GPIO_PIN_SET);
+
+        currentState = GREEN;
+        tickCount = 0;
+    }
+    break;
+```
+
+The main loop remains free for other tasks without
+using HAL_Delay().
+
+### 2.6 Demo
+
+The traffic light automatically cycles through:
+
+- Red: 5 seconds
+- Green: 5 seconds
+- Yellow: 2 seconds
+
+The sequence repeats continuously using TIM2 interrupts.
+
+**Demo Video**
+
+### 2.7 Troubleshooting
+
+During testing, the red and yellow LEDs did not light up.
+
+- Checked the GPIO configuration and pin connections.
+- Repositioned the jumper wires on the breadboard.
+- Confirmed that all three LEDs worked correctly.
+
+The issue appeared to be related to the breadboard connections.
