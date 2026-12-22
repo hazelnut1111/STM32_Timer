@@ -240,3 +240,156 @@ During testing, the red and yellow LEDs did not light up.
 - Confirmed that all three LEDs worked correctly.
 
 The issue appeared to be related to the breadboard connections.
+
+## 3. PWM – LED Brightness Control
+
+### 3.1 Objective
+
+Use TIM3 to generate a PWM signal and control
+LED brightness by changing the duty cycle.
+
+TIM2 continues to control the traffic light
+through timer interrupts.
+### 3.2 PWM Configuration
+
+| Parameter | Setting |
+|---|---|
+| Timer | TIM3 |
+| Clock Source | Internal Clock |
+| Timer Clock | 8 MHz |
+| Channel | PWM Generation CH1 |
+| Output Pin | PA6 |
+| Prescaler (PSC) | 7 |
+| Counter Period (ARR) | 999 |
+| Pulse (CCR) | 500 |
+| PWM Mode | PWM Mode 1 |
+| Polarity | High |
+
+<p align="center">
+  <img src="docs/images/pin2.png" width="600">
+</p>
+
+<p align="center">
+  TIM3 PWM configuration in STM32CubeMX
+</p>
+
+#### 3.2.1 PWM Frequency Calculation
+
+- PSC: Controls the counter clock.
+- ARR: Determines the PWM period.
+- CCR: Controls the duty cycle.
+
+The timer clock is 8 MHz.
+
+```
+Counter Clock = Timer Clock / (PSC + 1)
+              = 8,000,000 / (7 + 1)
+              = 1 MHz
+
+PWM Frequency = Counter Clock / (ARR + 1)
+              = 1,000,000 / (999 + 1)
+              = 1 kHz
+
+PWM Period = 1 / PWM Frequency
+           = 1 ms
+```
+
+#### 3.2.2 Duty Cycle Calculation
+
+```
+Duty Cycle = CCR / (ARR + 1) × 100%
+
+Initial Duty Cycle = 500 / 1000 × 100%
+                   = 50%
+```
+
+| Duty Cycle | CCR | High Time |
+|---|---|---|
+| 10% | 100 | 0.1 ms |
+| 50% | 500 | 0.5 ms |
+| 100% | 1000 | 1 ms |
+
+The counter counts from 0 to ARR, so ARR + 1
+is used in the calculation.
+
+Changing CCR adjusts the duty cycle without
+changing the PWM frequency.
+
+### 3.3 Wiring
+
+| LED | Original Pin | PWM Test Pin |
+|---|---|---|
+| Red | PA0 | PA6 (TIM3_CH1) |
+| Yellow | PA1 | PA1 |
+| Green | PA2 | PA2 |
+
+The red LED was moved from PA0 to PA6 for PWM testing.
+All other connections remained unchanged.
+
+### 3.4 Implementation
+
+Start TIM3 PWM output after initialization.
+
+```c
+HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
+```
+
+Change the duty cycle every two seconds in the main loop.
+
+```c
+// 10% duty cycle
+__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, 100);
+HAL_Delay(2000);
+
+// 50% duty cycle
+__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, 500);
+HAL_Delay(2000);
+
+// 100% duty cycle
+__HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, 1000);
+HAL_Delay(2000);
+```
+
+TIM2 and TIM3 operate independently.
+
+Although `HAL_Delay()` blocks the main loop, TIM2 interrupts and TIM3 hardware PWM continue to operate.
+
+`HAL_Delay()` is used here only for PWM testing.
+
+### 3.5 Results
+
+- Successfully generated a 1 kHz PWM signal using TIM3.
+- The red LED changed brightness every two seconds.
+- The duty cycle changed from 10% to 50% to 100%.
+- PWM frequency remained unchanged.
+- TIM2 interrupts and TIM3 PWM operated independently.
+
+The PWM test demonstrated LED brightness control
+by changing CCR during runtime.
+
+#### Demo Video
+
+## 4. Conclusion
+
+Through this project, I learned how to use GPIO, FSM,
+timer interrupts, and PWM on STM32.
+
+I implemented a traffic light controller using FSM
+and TIM2 interrupts instead of blocking delays.
+
+I also used TIM3 to generate PWM and control LED
+brightness by changing the duty cycle during runtime.
+
+This project helped me understand how hardware timers
+and interrupts work independently of the main loop,
+as well as the relationship between PSC, ARR, CCR,
+PWM frequency, and duty cycle.
+
+## 4.1 小結
+
+- 使用 FSM 管理紅綠燈的狀態切換。
+- 使用 Timer Interrupt 實現非阻塞式控制。
+- 使用 PWM 與 Duty Cycle 調整 LED 亮度。
+- 理解 PSC、ARR、CCR 與 PWM 頻率的關係。
+- 了解不同硬體 Timer 如何獨立運作。
+
