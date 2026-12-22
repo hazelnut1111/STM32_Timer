@@ -225,6 +225,12 @@ The sequence repeats continuously using TIM2 interrupts.
 
 **Demo Video**
 
+
+
+https://github.com/user-attachments/assets/190deb40-695e-4a61-8926-16532db3f3c6
+
+
+
 ### 2.7 Troubleshooting
 
 During testing, the red and yellow LEDs did not light up.
